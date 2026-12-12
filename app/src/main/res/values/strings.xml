@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ampulheta</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_history">History</string>
+    <string name="week">Week</string>
+    <string name="month">Month</string>
+    <string name="year">Year</string>
+    <string name="screen_time">screen time</string>
+    <string name="unlocks">Unlocks</string>
+    <string name="average_7">7-day average</string>
+    <string name="peak_hour">Busiest hour</string>
+    <string name="by_hour">By hour</string>
+    <string name="apps_today">Apps today</string>
+    <string name="apps_period">Most used apps</string>
+    <string name="no_data">No data yet.</string>
+    <string name="vs_average">vs. 7-day average</string>
+    <string name="vs_last_week">vs. last week</string>
+    <string name="vs_last_month">vs. last month</string>
+    <string name="vs_last_year">vs. last year</string>
+    <string name="per_day">%s a day on average</string>
+    <string name="unlocks_total">%d unlocks</string>
+    <string name="estimated_note">≈ Estimated from Android\'s monthly totals, before Ampulheta started counting.</string>
+    <string name="access_title">Allow usage access</string>
+    <string name="access_text">To count your screen time, Ampulheta needs to see when the screen is on and which app is in front. Nothing leaves your phone.</string>
+    <string name="access_button">Open settings</string>
+    <string name="access_hint">Find Ampulheta in the list and turn it on.</string>
+    <string name="date_today">EEEE, MMMM d</string>
+    <string name="date_short">MMM d</string>
+    <string name="date_month">MMMM yyyy</string>
+</resources>

@@ -9,7 +9,10 @@ import java.util.TreeMap
 /** The few usage events that matter, already translated from Android's codes. */
 enum class Kind { SCREEN_ON, SCREEN_OFF, UNLOCK, APP_START, APP_STOP }
 
-data class Ev(val time: Long, val kind: Kind, val pkg: String? = null)
+/** [cls] tells apart the screens (activities) of one app, so moving between them never drops time. */
+data class Ev(val time: Long, val kind: Kind, val pkg: String? = null, val cls: String? = null) {
+    val key get() = "$pkg/$cls"
+}
 
 class DayStats(val date: LocalDate) {
     var total = 0L
@@ -39,15 +42,17 @@ object Tally {
         // Before the first screen event we can only guess: if it turns the screen off, it was on.
         var screenOn = sorted.firstOrNull { it.kind == Kind.SCREEN_ON || it.kind == Kind.SCREEN_OFF }
             ?.let { it.kind == Kind.SCREEN_OFF } ?: false
-        // Same for the app in front: a stop with no start before it was already open.
-        var app: String? = sorted.firstOrNull { it.kind == Kind.APP_START || it.kind == Kind.APP_STOP }
-            ?.takeIf { it.kind == Kind.APP_STOP }?.pkg
+        // Open screens, oldest first; the app in front is the newest. A stop with no start before
+        // it means that screen was already open.
+        val open = LinkedHashMap<String, String>()
+        sorted.firstOrNull { it.kind == Kind.APP_START || it.kind == Kind.APP_STOP }
+            ?.takeIf { it.kind == Kind.APP_STOP && it.pkg != null }?.let { open[it.key] = it.pkg!! }
 
         var last = from
         fun flush(until: Long) {
             val end = until.coerceIn(from, to)
             if (screenOn && end > last) {
-                val inFront = app
+                val inFront = open.values.lastOrNull()
                 forEachHour(last, end, zone) { d, h, ms ->
                     val s = day(d)
                     s.total += ms
@@ -62,10 +67,13 @@ object Tally {
             flush(e.time)
             when (e.kind) {
                 Kind.SCREEN_ON -> screenOn = true
-                Kind.SCREEN_OFF -> screenOn = false
+                Kind.SCREEN_OFF -> {
+                    screenOn = false
+                    open.clear() // Android stops every screen when it goes off; never keep a stale one.
+                }
                 Kind.UNLOCK -> if (e.time in from until to) day(dateOf(e.time, zone)).unlocks++
-                Kind.APP_START -> app = e.pkg
-                Kind.APP_STOP -> if (app == e.pkg) app = null
+                Kind.APP_START -> e.pkg?.let { open.remove(e.key); open[e.key] = it }
+                Kind.APP_STOP -> open.remove(e.key)
             }
         }
         flush(to)

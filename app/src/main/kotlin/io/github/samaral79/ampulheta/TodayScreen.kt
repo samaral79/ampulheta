@@ -1,0 +1,89 @@
+package io.github.samaral79.ampulheta
+
+import android.content.Context
+import android.view.Gravity
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.LinearLayout
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+/** Today: the ring, unlocks, hours and apps. */
+fun Context.buildToday(page: LinearLayout, store: Store, apps: Apps) {
+    val today = LocalDate.now()
+    val day = store.day(today) ?: DayStats(today)
+    val week = store.totals(today.minusDays(7), today).values.filter { it > 0 }
+    val average = if (week.isEmpty()) 0L else week.sum() / week.size
+
+    page.addView(label(32f, Palette.TEXT, 700).apply { text = getString(R.string.tab_today) })
+    page.addView(label(15f, Palette.DIM).apply {
+        text = today.format(DateTimeFormatter.ofPattern(getString(R.string.date_today))).replaceFirstChar { it.uppercase() }
+        setPadding(0, px(4), 0, px(4))
+    })
+
+    val top = apps.top(day.apps)
+
+    // The ring, split by the five most used apps; everything else is grey.
+    page.addView(card().apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        val ring = RingView(context)
+        val segments = ArrayList<Pair<Float, Int>>()
+        if (day.total > 0) {
+            var used = 0L
+            top.take(Palette.APPS.size).forEachIndexed { i, (_, ms) ->
+                segments += ms.toFloat() / day.total to Palette.APPS[i]
+                used += ms
+            }
+            if (day.total > used) segments += (day.total - used).toFloat() / day.total to Palette.OTHER
+        }
+        ring.set(segments, duration(day.total), getString(R.string.screen_time))
+        addView(ring)
+        addView(changeLabel(change(day.total, average), getString(R.string.vs_average)).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, px(14), 0, 0)
+        })
+        addView(row().apply {
+            setPadding(0, px(18), 0, 0)
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+            addView(stat(day.unlocks.toString(), getString(R.string.unlocks)))
+            addView(stat(if (average > 0) duration(average) else "—", getString(R.string.average_7)))
+            val peak = day.hours.indices.maxByOrNull { day.hours[it] }?.takeIf { day.hours[it] > 0 }
+            addView(stat(peak?.let { "${it}h" } ?: "—", getString(R.string.peak_hour)))
+        })
+    })
+
+    // By hour.
+    page.addView(card().apply {
+        addView(cardTitle(getString(R.string.by_hour)))
+        val now = LocalTime.now().hour
+        addView(BarChartView(context).apply {
+            set(
+                (0 until 24).map { h ->
+                    BarChartView.Item(
+                        day.hours[h],
+                        if (h % 6 == 0) "${h}h" else null,
+                        future = h > now,
+                        tip = "${h}h · ${duration(day.hours[h])}",
+                    )
+                },
+                highlight = now,
+            )
+        })
+    })
+
+    page.addView(appsCard(apps, top, getString(R.string.apps_today)))
+}
+
+/** The list of apps, the first five in the ring's colours. */
+fun Context.appsCard(apps: Apps, top: List<Pair<String, Long>>, title: String): LinearLayout = card().apply {
+    addView(cardTitle(title))
+    if (top.isEmpty()) {
+        addView(label(14f, Palette.FAINT).apply { text = getString(R.string.no_data) })
+        return@apply
+    }
+    val max = top.first().second
+    top.take(15).forEachIndexed { i, (pkg, ms) ->
+        addView(appRow(apps, pkg, ms, max, Palette.APPS.getOrElse(i) { withAlpha(Palette.TEXT, 70) }))
+    }
+}

@@ -74,6 +74,34 @@ class TallyTest {
     }
 
     @Test
+    fun movingBetweenScreensOfOneAppKeepsCounting() {
+        // The new screen can be reported open before the old one is reported stopped.
+        val events = listOf(
+            Ev(t(10, 9, 0), SCREEN_ON),
+            Ev(t(10, 9, 0), APP_START, "a", "Main"),
+            Ev(t(10, 9, 10), APP_START, "a", "Detail"),
+            Ev(t(10, 9, 10), APP_STOP, "a", "Main"),
+            Ev(t(10, 9, 30), SCREEN_OFF),
+        )
+        val day = Tally.run(events, t(10, 0), t(11, 0), zone).getValue(d(10))
+        assertEquals(30 * min, day.apps["a"])
+    }
+
+    @Test
+    fun goingBackToAnEarlierAppCountsForIt() {
+        val events = listOf(
+            Ev(t(10, 9, 0), SCREEN_ON),
+            Ev(t(10, 9, 0), APP_START, "a"),
+            Ev(t(10, 9, 10), APP_START, "b"),
+            Ev(t(10, 9, 20), APP_STOP, "b"),
+            Ev(t(10, 9, 30), SCREEN_OFF),
+        )
+        val day = Tally.run(events, t(10, 0), t(11, 0), zone).getValue(d(10))
+        assertEquals(20 * min, day.apps["a"])
+        assertEquals(10 * min, day.apps["b"])
+    }
+
+    @Test
     fun appAlreadyInFrontAtStart() {
         val events = listOf(Ev(t(10, 0, 20), APP_STOP, "a"), Ev(t(10, 0, 30), SCREEN_OFF))
         val day = Tally.run(events, t(10, 0), t(11, 0), zone).getValue(d(10))

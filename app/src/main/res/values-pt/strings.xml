@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">Hoje</string>
+    <string name="tab_history">Histórico</string>
+    <string name="week">Semana</string>
+    <string name="month">Mês</string>
+    <string name="year">Ano</string>
+    <string name="screen_time">tempo de ecrã</string>
+    <string name="unlocks">Desbloqueios</string>
+    <string name="average_7">Média 7 dias</string>
+    <string name="peak_hour">Hora de pico</string>
+    <string name="by_hour">Por hora</string>
+    <string name="apps_today">Apps hoje</string>
+    <string name="apps_period">Apps mais usadas</string>
+    <string name="no_data">Ainda sem dados.</string>
+    <string name="vs_average">vs. média de 7 dias</string>
+    <string name="vs_last_week">vs. semana anterior</string>
+    <string name="vs_last_month">vs. mês anterior</string>
+    <string name="vs_last_year">vs. ano anterior</string>
+    <string name="per_day">%s por dia, em média</string>
+    <string name="unlocks_total">%d desbloqueios</string>
+    <string name="estimated_note">≈ Estimado a partir dos totais mensais do Android, de antes de a Ampulheta começar a contar.</string>
+    <string name="access_title">Dá acesso à utilização</string>
+    <string name="access_text">Para contar o teu tempo de ecrã, a Ampulheta precisa de ver quando o ecrã está ligado e que app está à frente. Nada sai do telemóvel.</string>
+    <string name="access_button">Abrir definições</string>
+    <string name="access_hint">Procura a Ampulheta na lista e liga-a.</string>
+    <string name="date_today">EEEE, d \'de\' MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_month">MMMM \'de\' yyyy</string>
+</resources>
