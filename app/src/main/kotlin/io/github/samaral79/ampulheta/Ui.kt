@@ -111,7 +111,7 @@ class Apps(private val context: Context) {
     private val hidden: Set<String> by lazy {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         pm.queryIntentActivities(home, 0).map { it.activityInfo.packageName }.toSet() +
-            setOf("com.android.systemui", "android", context.packageName)
+            setOf("com.android.systemui", "android")
     }
 
     fun label(pkg: String): String = labels.getOrPut(pkg) {

@@ -66,7 +66,15 @@ data class Period(val scale: Scale, val start: LocalDate) {
             }
         }
         val total = bars.sumOf { it.value }
-        return Summary(bars, total, if (counted > 0) total / counted else 0L, bars.any { it.estimated })
+        // Today is only half done: leave it out of the average, unless it is all there is.
+        val todayValue = days[today]
+        val average = when {
+            todayValue != null && today in this && counted > 1 && bars.none { it.estimated && YearMonth.from(it.start) == YearMonth.from(today) } ->
+                (total - todayValue) / (counted - 1)
+            counted > 0 -> total / counted
+            else -> 0L
+        }
+        return Summary(bars, total, average, bars.any { it.estimated })
     }
 
     companion object {

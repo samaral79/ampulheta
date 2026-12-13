@@ -41,6 +41,15 @@ class PeriodsTest {
     }
 
     @Test
+    fun averageLeavesOutTodayWhileItIsHalfDone() {
+        val days = mapOf(LocalDate.of(2026, 12, 10) to 4 * h, LocalDate.of(2026, 12, 11) to 6 * h, today to 1 * h)
+        val s = Period.containing(Scale.WEEK, today).summarize(days, emptyMap(), today)
+        assertEquals(11 * h, s.total)
+        assertEquals(5 * h, s.average)
+        assertEquals(1 * h, Period.containing(Scale.WEEK, today).summarize(mapOf(today to 1 * h), emptyMap(), today).average)
+    }
+
+    @Test
     fun yearUsesEstimateForMonthsBeforeTheDays() {
         val days = mapOf(LocalDate.of(2026, 12, 10) to 3 * h, LocalDate.of(2026, 12, 11) to 5 * h)
         val est = mapOf(YearMonth.of(2026, 11) to 90 * h, YearMonth.of(2026, 12) to 100 * h)

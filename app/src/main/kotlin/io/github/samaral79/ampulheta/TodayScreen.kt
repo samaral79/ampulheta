@@ -15,6 +15,11 @@ fun Context.buildToday(page: LinearLayout, store: Store, apps: Apps) {
     val day = store.day(today) ?: DayStats(today)
     val week = store.totals(today.minusDays(7), today).values.filter { it > 0 }
     val average = if (week.isEmpty()) 0L else week.sum() / week.size
+    // Compare with the same part of the day: at 1 am a full day's average says nothing.
+    val now = LocalTime.now()
+    val sameTime = (1..7L).mapNotNull { store.day(today.minusDays(it)) }.filter { it.total > 0 }
+        .map { d -> (0 until now.hour).sumOf { d.hours[it] } + d.hours[now.hour] * now.minute / 60 }
+    val averageSoFar = if (sameTime.isEmpty()) 0L else sameTime.sum() / sameTime.size
 
     page.addView(label(32f, Palette.TEXT, 700).apply { text = getString(R.string.tab_today) })
     page.addView(label(15f, Palette.DIM).apply {
@@ -39,7 +44,7 @@ fun Context.buildToday(page: LinearLayout, store: Store, apps: Apps) {
         }
         ring.set(segments, duration(day.total), getString(R.string.screen_time))
         addView(ring)
-        addView(changeLabel(change(day.total, average), getString(R.string.vs_average)).apply {
+        addView(changeLabel(change(day.total, averageSoFar), getString(R.string.vs_average)).apply {
             gravity = Gravity.CENTER
             setPadding(0, px(14), 0, 0)
         })
@@ -56,18 +61,18 @@ fun Context.buildToday(page: LinearLayout, store: Store, apps: Apps) {
     // By hour.
     page.addView(card().apply {
         addView(cardTitle(getString(R.string.by_hour)))
-        val now = LocalTime.now().hour
+        val hour = now.hour
         addView(BarChartView(context).apply {
             set(
                 (0 until 24).map { h ->
                     BarChartView.Item(
                         day.hours[h],
                         if (h % 6 == 0) "${h}h" else null,
-                        future = h > now,
+                        future = h > hour,
                         tip = "${h}h · ${duration(day.hours[h])}",
                     )
                 },
-                highlight = now,
+                highlight = hour,
             )
         })
     })
