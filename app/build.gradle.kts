@@ -36,9 +36,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Same code as the tested debug build; the app is small enough without shrinking.
+            isMinifyEnabled = false
             signingConfig = signingConfigs.getByName(if (keystoreProps.isNotEmpty()) "release" else "debug")
         }
     }
