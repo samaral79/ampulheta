@@ -18,21 +18,21 @@ class HistoryScreen(private val context: Context, private val store: Store, priv
 
     fun render(page: LinearLayout, rerender: () -> Unit) = with(context) {
         val today = LocalDate.now()
-        page.addView(label(32f, Palette.TEXT, 700).apply { text = getString(R.string.tab_history) })
+        page.addView(pageTitle(getString(R.string.tab_history)))
 
         // Week | Month | Year
         page.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(Palette.CARD, dp(14))
+            background = rounded(Palette.CARD, dp(10))
             setPadding(px(4), px(4), px(4), px(4))
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(14) }
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(20) }
             for ((s, name) in listOf(Scale.WEEK to R.string.week, Scale.MONTH to R.string.month, Scale.YEAR to R.string.year)) {
                 val on = s == scale
-                addView(label(14f, if (on) Palette.BG else Palette.DIM, if (on) 700 else 500).apply {
+                addView(label(14f, if (on) Palette.TEXT else Palette.FAINT, if (on) 500 else 400).apply {
                     text = getString(name)
                     gravity = Gravity.CENTER
-                    setPadding(0, px(9), 0, px(9))
-                    if (on) background = rounded(Palette.SAND, dp(10))
+                    setPadding(0, px(8), 0, px(8))
+                    if (on) background = rounded(Palette.RAISED, dp(6))
                     layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
                     setOnClickListener {
                         scale = s
@@ -46,9 +46,9 @@ class HistoryScreen(private val context: Context, private val store: Store, priv
         // ‹  7 – 13 Dec  ›
         val canGoOn = !period.next().start.isAfter(today)
         page.addView(row().apply {
-            setPadding(0, px(16), 0, px(2))
+            setPadding(0, px(16), 0, px(4))
             addView(arrow("‹", true) { period = period.prev(); rerender() })
-            addView(label(17f, Palette.TEXT, 600).apply {
+            addView(label(16f, Palette.TEXT, 500).apply {
                 text = title(period)
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
@@ -63,14 +63,14 @@ class HistoryScreen(private val context: Context, private val store: Store, priv
 
         page.addView(card().apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            addView(label(40f, Palette.TEXT, 600).apply {
+            addView(label(36f, Palette.TEXT, 500).apply {
                 text = (if (summary.estimated) "≈ " else "") + duration(summary.total)
                 gravity = Gravity.CENTER
             })
             addView(label(14f, Palette.DIM).apply {
                 text = getString(R.string.per_day, duration(summary.average))
                 gravity = Gravity.CENTER
-                setPadding(0, px(6), 0, px(8))
+                setPadding(0, px(8), 0, px(8))
             })
             val against = getString(
                 when (scale) {
@@ -82,7 +82,7 @@ class HistoryScreen(private val context: Context, private val store: Store, priv
             addView(changeLabel(change(summary.average, before.average), against).apply { gravity = Gravity.CENTER })
 
             addView(BarChartView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(14) }
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(16) }
                 val shown = summary.bars.filter { !it.future && it.value > 0 }
                 val avg = if (scale == Scale.YEAR) {
                     if (shown.isEmpty()) -1 else shown.sumOf { it.value } / shown.size
@@ -102,14 +102,15 @@ class HistoryScreen(private val context: Context, private val store: Store, priv
             if (summary.estimated) {
                 addView(label(12f, Palette.FAINT).apply {
                     text = getString(R.string.estimated_note)
-                    setPadding(0, px(10), 0, 0)
+                    setLineSpacing(0f, 1.3f)
+                    setPadding(0, px(12), 0, 0)
                 })
             }
             if (scale != Scale.YEAR || !summary.estimated) {
                 val unlocks = store.unlocks(period.start, period.end)
                 if (unlocks > 0) addView(label(13f, Palette.DIM).apply {
                     text = getString(R.string.unlocks_total, unlocks)
-                    setPadding(0, px(10), 0, 0)
+                    setPadding(0, px(12), 0, 0)
                 })
             }
         })
@@ -119,7 +120,7 @@ class HistoryScreen(private val context: Context, private val store: Store, priv
     }
 
     private fun Context.arrow(text: String, enabled: Boolean, onClick: () -> Unit): TextView =
-        label(26f, if (enabled) Palette.TEXT else Palette.LINE, 400).apply {
+        label(24f, if (enabled) Palette.DIM else Palette.RAISED, 400).apply {
             this.text = text
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(px(48), px(44))

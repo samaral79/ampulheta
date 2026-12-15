@@ -2,6 +2,7 @@ package io.github.samaral79.ampulheta
 
 import android.content.Context
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
@@ -21,10 +22,10 @@ fun Context.buildToday(page: LinearLayout, store: Store, apps: Apps) {
         .map { d -> (0 until now.hour).sumOf { d.hours[it] } + d.hours[now.hour] * now.minute / 60 }
     val averageSoFar = if (sameTime.isEmpty()) 0L else sameTime.sum() / sameTime.size
 
-    page.addView(label(32f, Palette.TEXT, 700).apply { text = getString(R.string.tab_today) })
-    page.addView(label(15f, Palette.DIM).apply {
+    page.addView(pageTitle(getString(R.string.tab_today)))
+    page.addView(label(14f, Palette.DIM).apply {
         text = today.format(DateTimeFormatter.ofPattern(getString(R.string.date_today))).replaceFirstChar { it.uppercase() }
-        setPadding(0, px(4), 0, px(4))
+        setPadding(0, px(8), 0, px(12))
     })
 
     val top = apps.top(day.apps)
@@ -46,10 +47,14 @@ fun Context.buildToday(page: LinearLayout, store: Store, apps: Apps) {
         addView(ring)
         addView(changeLabel(change(day.total, averageSoFar), getString(R.string.vs_average)).apply {
             gravity = Gravity.CENTER
-            setPadding(0, px(14), 0, 0)
+            setPadding(0, px(16), 0, 0)
+        })
+        addView(View(context).apply {
+            setBackgroundColor(Palette.LINE)
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, px(1)).apply { topMargin = px(20) }
         })
         addView(row().apply {
-            setPadding(0, px(18), 0, 0)
+            setPadding(0, px(20), 0, 0)
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
             addView(stat(day.unlocks.toString(), getString(R.string.unlocks)))
             addView(stat(if (average > 0) duration(average) else "—", getString(R.string.average_7)))
@@ -89,6 +94,6 @@ fun Context.appsCard(apps: Apps, top: List<Pair<String, Long>>, title: String): 
     }
     val max = top.first().second
     top.take(15).forEachIndexed { i, (pkg, ms) ->
-        addView(appRow(apps, pkg, ms, max, Palette.APPS.getOrElse(i) { withAlpha(Palette.TEXT, 70) }))
+        addView(appRow(apps, pkg, ms, max, Palette.APPS.getOrElse(i) { Palette.BAR }))
     }
 }

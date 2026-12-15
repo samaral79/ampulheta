@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 
 /** The day's time as a ring split by app, with the total in the middle. */
 class RingView(context: Context) : View(context) {
@@ -16,7 +15,7 @@ class RingView(context: Context) : View(context) {
     private var small = ""
     private var sweep = 0f
 
-    private val stroke = context.dp(22)
+    private val stroke = context.dp(14)
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = stroke
@@ -30,11 +29,12 @@ class RingView(context: Context) : View(context) {
     private val bigPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Palette.TEXT
         textAlign = Paint.Align.CENTER
-        textSize = context.dp(40)
-        typeface = Typeface.create(Typeface.DEFAULT, 600, false)
+        textSize = context.dp(36)
+        typeface = Typeface.create(Typeface.DEFAULT, 500, false)
+        fontFeatureSettings = "tnum"
     }
     private val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Palette.DIM
+        color = Palette.FAINT
         textAlign = Paint.Align.CENTER
         textSize = context.dp(13)
     }
@@ -46,15 +46,15 @@ class RingView(context: Context) : View(context) {
         this.big = big
         this.small = small
         ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1100
-            interpolator = DecelerateInterpolator(2.5f)
+            duration = 600
+            interpolator = EASE
             addUpdateListener { sweep = it.animatedValue as Float; invalidate() }
             start()
         }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = minOf(MeasureSpec.getSize(widthMeasureSpec), context.px(230))
+        val size = minOf(MeasureSpec.getSize(widthMeasureSpec), context.px(208))
         setMeasuredDimension(size, size)
     }
 
@@ -63,7 +63,7 @@ class RingView(context: Context) : View(context) {
         oval.set(pad, pad, width - pad, height - pad)
         canvas.drawArc(oval, 0f, 360f, false, track)
 
-        val gap = if (segments.size > 1) 2.5f else 0f
+        val gap = if (segments.size > 1) 2f else 0f
         var start = -90f
         for ((share, color) in segments) {
             val full = share * 360f * sweep
@@ -76,7 +76,7 @@ class RingView(context: Context) : View(context) {
         }
 
         val cy = height / 2f
-        canvas.drawText(big, width / 2f, cy + context.dp(8), bigPaint)
-        canvas.drawText(small, width / 2f, cy + context.dp(32), smallPaint)
+        canvas.drawText(big, width / 2f, cy + context.dp(6), bigPaint)
+        canvas.drawText(small, width / 2f, cy + context.dp(28), smallPaint)
     }
 }

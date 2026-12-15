@@ -3,35 +3,49 @@ package io.github.samaral79.ampulheta
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/**
+ * Grey surfaces and text, and one sand accent kept for what matters right now: the current hour
+ * or day, and the most used app.
+ */
 object Palette {
-    const val BG = 0xFF0B0B10.toInt()
-    const val CARD = 0xFF15151C.toInt()
-    const val RAISED = 0xFF23232E.toInt()
-    const val TEXT = 0xFFF4F1EA.toInt()
-    const val DIM = 0xA6F4F1EA.toInt()
-    const val FAINT = 0x4DF4F1EA.toInt()
-    const val LINE = 0x14F4F1EA
+    const val BG = 0xFF141415.toInt()
+    const val DEEP = 0xFF0F0F10.toInt()
+    const val CARD = 0xFF19191B.toInt()
+    const val RAISED = 0xFF232325.toInt()
+    const val TEXT = 0xFFEDEDED.toInt()
+    const val DIM = 0xFFA1A1A6.toInt()
+    const val FAINT = 0xFF85858B.toInt()
+    const val LINE = 0x14EDEDED
+    const val BAR = 0xFF3A3A3E.toInt()
     const val SAND = 0xFFFFB547.toInt()
-    const val EMBER = 0xFFFF6A3D.toInt()
-    const val UP = 0xFFFF7A7A.toInt()
-    const val DOWN = 0xFF4ED6C1.toInt()
-    const val OTHER = 0xFF3A3A48.toInt()
-    val APPS = intArrayOf(SAND, 0xFFFF6B8A.toInt(), 0xFF9B8CFF.toInt(), 0xFF4ED6C1.toInt(), 0xFF5AA9FF.toInt())
+    const val UP = 0xFFE5484D.toInt()
+    const val DOWN = 0xFF4CC38A.toInt()
+
+    /** The ring and the app list: the first app in sand, the next ones in steps of grey. */
+    val APPS = intArrayOf(SAND, 0xFF9A9AA0.toInt(), 0xFF76767C.toInt(), 0xFF5A5A5F.toInt(), 0xFF46464A.toInt())
+    const val OTHER = 0xFF2C2C2F.toInt()
 }
+
+/** The one easing curve for every animation. */
+val EASE = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
 fun Context.dp(v: Number): Float = v.toFloat() * resources.displayMetrics.density
 fun Context.px(v: Number): Int = dp(v).roundToInt()
@@ -53,6 +67,7 @@ fun Context.label(size: Float, color: Int = Palette.TEXT, weight: Int = 400): Te
     setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
     setTextColor(color)
     typeface = Typeface.create(Typeface.DEFAULT, weight, false)
+    fontFeatureSettings = "tnum"
     includeFontPadding = false
 }
 
@@ -63,25 +78,27 @@ fun rounded(color: Int, radius: Float) = GradientDrawable().apply {
 
 fun Context.card(): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL
-    background = rounded(Palette.CARD, dp(24))
-    setPadding(px(20), px(18), px(20), px(20))
-    layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(14) }
+    background = rounded(Palette.CARD, dp(16))
+    setPadding(px(20), px(20), px(20), px(20))
+    layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(12) }
 }
 
-fun Context.cardTitle(text: String) = label(15f, Palette.DIM, 500).apply {
+fun Context.cardTitle(text: String) = label(14f, Palette.DIM, 500).apply {
     this.text = text
-    setPadding(0, 0, 0, px(14))
+    setPadding(0, 0, 0, px(16))
 }
 
-/** "↑ 12% vs. 7-day average", red when it went up, green when down. */
-fun Context.changeLabel(change: Double?, against: String): TextView = label(13f, Palette.DIM, 500).apply {
+fun Context.pageTitle(text: String) = label(28f, Palette.TEXT, 500).apply { this.text = text }
+
+/** "↑ 12% vs. last week", red when it went up, green when down. */
+fun Context.changeLabel(change: Double?, against: String): TextView = label(13f, Palette.DIM).apply {
     if (change == null) {
         visibility = View.GONE
         return@apply
     }
     val pct = (abs(change) * 100).roundToInt()
     val arrow = if (change >= 0) "↑" else "↓"
-    text = "$arrow $pct%  $against"
+    text = "$arrow $pct% $against"
     setTextColor(if (pct == 0) Palette.DIM else if (change > 0) Palette.UP else Palette.DOWN)
 }
 
@@ -90,8 +107,8 @@ fun Context.stat(value: String, caption: String): LinearLayout = LinearLayout(th
     orientation = LinearLayout.VERTICAL
     gravity = Gravity.CENTER_HORIZONTAL
     layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-    addView(label(20f, Palette.TEXT, 600).apply { text = value; gravity = Gravity.CENTER })
-    addView(label(12f, Palette.DIM).apply {
+    addView(label(20f, Palette.TEXT, 500).apply { text = value; gravity = Gravity.CENTER })
+    addView(label(12f, Palette.FAINT).apply {
         text = caption
         gravity = Gravity.CENTER
         setPadding(0, px(4), 0, 0)
@@ -135,46 +152,36 @@ fun Context.appRow(apps: Apps, pkg: String, ms: Long, max: Long, color: Int): Li
     gravity = Gravity.CENTER_VERTICAL
     setPadding(0, px(8), 0, px(8))
     addView(View(context).apply {
-        background = apps.icon(pkg) ?: rounded(Palette.RAISED, dp(10))
-        layoutParams = LinearLayout.LayoutParams(px(38), px(38)).apply { marginEnd = px(14) }
+        background = apps.icon(pkg) ?: rounded(Palette.RAISED, dp(8))
+        layoutParams = LinearLayout.LayoutParams(px(36), px(36)).apply { marginEnd = px(12) }
     })
     addView(LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
         addView(row().apply {
-            addView(label(15f, Palette.TEXT, 500).apply {
+            addView(label(15f, Palette.TEXT).apply {
                 text = apps.label(pkg)
                 maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
+                ellipsize = TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
             })
-            addView(label(14f, Palette.DIM, 500).apply { text = duration(ms) })
+            addView(label(14f, Palette.DIM).apply { text = duration(ms) })
         })
         addView(ShareBar(context, ms.toFloat() / max.coerceAtLeast(1), color).apply {
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, px(6)).apply { topMargin = px(8) }
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, px(4)).apply { topMargin = px(8) }
         })
     })
 }
 
 /** A thin rounded bar filled to [fraction]. */
 class ShareBar(context: Context, private val fraction: Float, color: Int) : View(context) {
-    private val track = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = Palette.LINE }
-    private val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-    private var shown = 0f
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Palette.LINE }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
-    init {
-        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 700
-            interpolator = android.view.animation.DecelerateInterpolator(2f)
-            addUpdateListener { shown = it.animatedValue as Float; invalidate() }
-            start()
-        }
-    }
-
-    override fun onDraw(canvas: android.graphics.Canvas) {
+    override fun onDraw(canvas: Canvas) {
         val r = height / 2f
         canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, track)
-        val w = (width * fraction * shown).coerceAtLeast(if (fraction > 0) height.toFloat() else 0f)
+        val w = (width * fraction).coerceAtLeast(if (fraction > 0) height.toFloat() else 0f)
         canvas.drawRoundRect(0f, 0f, w, height.toFloat(), r, r, fill)
     }
 }

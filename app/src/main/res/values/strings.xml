@@ -13,7 +13,7 @@
     <string name="by_hour">By hour</string>
     <string name="apps_today">Apps today</string>
     <string name="apps_period">Most used apps</string>
-    <string name="no_data">No data yet.</string>
+    <string name="no_data">No data yet</string>
     <string name="vs_average">vs. the last 7 days by this time</string>
     <string name="vs_last_week">vs. last week</string>
     <string name="vs_last_month">vs. last month</string>

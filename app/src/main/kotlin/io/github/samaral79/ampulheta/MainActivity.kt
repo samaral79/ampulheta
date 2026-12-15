@@ -38,16 +38,17 @@ class MainActivity : Activity() {
             clipToPadding = false
             addView(page, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
+        // A plain bar along the bottom, with a hairline on top.
         nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(Palette.RAISED, dp(26))
-            setPadding(px(5), px(5), px(5), px(5))
-            elevation = dp(8)
+            background = android.graphics.drawable.LayerDrawable(
+                arrayOf(android.graphics.drawable.ColorDrawable(Palette.LINE), android.graphics.drawable.ColorDrawable(Palette.DEEP)),
+            ).apply { setLayerInset(1, 0, px(1), 0, 0) }
         }
         val root = FrameLayout(this).apply {
             setBackgroundColor(Palette.BG)
             addView(scroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(nav, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+            addView(nav, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
             setOnApplyWindowInsetsListener { _, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 insetTop = bars.top
@@ -77,9 +78,8 @@ class MainActivity : Activity() {
     }
 
     private fun layout() {
-        scroll.setPadding(px(18), insetTop + px(20), px(18), insetBottom + px(96))
-        (nav.layoutParams as FrameLayout.LayoutParams).bottomMargin = insetBottom + px(14)
-        nav.requestLayout()
+        scroll.setPadding(px(16), insetTop + px(24), px(16), insetBottom + px(56 + 24))
+        nav.setPadding(0, 0, 0, insetBottom)
     }
 
     private fun render(keepScroll: Boolean = false) {
@@ -94,12 +94,19 @@ class MainActivity : Activity() {
         nav.visibility = View.VISIBLE
         listOf(R.string.tab_today, R.string.tab_history).forEachIndexed { i, name ->
             val on = i == tab
-            nav.addView(label(15f, if (on) Palette.BG else Palette.DIM, if (on) 700 else 500).apply {
+            nav.addView(label(14f, if (on) Palette.TEXT else Palette.FAINT, if (on) 500 else 400).apply {
                 text = getString(name)
                 gravity = Gravity.CENTER
-                minWidth = px(112)
-                setPadding(px(20), px(12), px(20), px(12))
-                if (on) background = rounded(Palette.SAND, dp(21))
+                layoutParams = LinearLayout.LayoutParams(0, px(56), 1f)
+                // The grain of sand under the open tab; the other tab keeps an empty one so both line up.
+                val dot = android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.OvalShape()).apply {
+                    paint.color = if (on) Palette.SAND else 0
+                    intrinsicWidth = px(4)
+                    intrinsicHeight = px(4)
+                }
+                setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, dot)
+                compoundDrawablePadding = px(6)
+                setPadding(0, px(10), 0, 0)
                 setOnClickListener {
                     if (tab != i) {
                         tab = i
@@ -118,30 +125,30 @@ class MainActivity : Activity() {
         page.gravity = Gravity.CENTER_HORIZONTAL
         page.addView(View(this).apply {
             background = getDrawable(R.drawable.ic_hourglass)
-            layoutParams = LinearLayout.LayoutParams(px(120), px(120)).apply { topMargin = px(60) }
+            layoutParams = LinearLayout.LayoutParams(px(96), px(96)).apply { topMargin = px(64) }
         })
-        page.addView(label(26f, Palette.TEXT, 700).apply {
+        page.addView(label(24f, Palette.TEXT, 500).apply {
             text = getString(R.string.access_title)
             gravity = Gravity.CENTER
             setPadding(0, px(24), 0, px(12))
         })
-        page.addView(label(16f, Palette.DIM).apply {
+        page.addView(label(15f, Palette.DIM).apply {
             text = getString(R.string.access_text)
             gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.25f)
+            setLineSpacing(0f, 1.3f)
         })
-        page.addView(label(16f, Palette.BG, 700).apply {
+        page.addView(label(15f, Palette.BG, 500).apply {
             text = getString(R.string.access_button)
             gravity = Gravity.CENTER
-            background = rounded(Palette.SAND, dp(26))
-            setPadding(px(28), px(15), px(28), px(15))
-            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = px(28) }
+            background = rounded(Palette.TEXT, dp(10))
+            setPadding(px(24), px(14), px(24), px(14))
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = px(32) }
             setOnClickListener { openAccessSettings() }
         })
         page.addView(label(13f, Palette.FAINT).apply {
             text = getString(R.string.access_hint)
             gravity = Gravity.CENTER
-            setPadding(0, px(14), 0, 0)
+            setPadding(0, px(12), 0, 0)
         })
     }
 

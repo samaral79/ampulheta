@@ -8,7 +8,7 @@
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
         <item name="android:colorAccent">#FFB547</item>
     </style>
-    <color name="bg">#0B0B10</color>
+    <color name="bg">#141415</color>
     <color name="sand">#FFB547</color>
     <color name="ember">#FF6A3D</color>
 </resources>
