@@ -35,6 +35,10 @@ android {
     }
 
     buildTypes {
+        // With the release key present, test builds use it too, so they install over a release.
+        debug {
+            if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+        }
         release {
             // Same code as the tested debug build; the app is small enough without shrinking.
             isMinifyEnabled = false

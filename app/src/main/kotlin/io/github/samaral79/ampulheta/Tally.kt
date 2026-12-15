@@ -19,6 +19,14 @@ class DayStats(val date: LocalDate) {
     val hours = LongArray(24)
     val apps = HashMap<String, Long>()
     var unlocks = 0
+    /** Times the screen was turned on; a session that crosses midnight counts for the day it began. */
+    var sessions = 0
+    /** The longest time the screen stayed on in one go. */
+    var longest = 0L
+    /** When the screen was first on that day (epoch ms), or 0. */
+    var first = 0L
+    /** How many times each app was brought to the front. */
+    val opens = HashMap<String, Int>()
 }
 
 /** Turns a stream of usage events into time per day, per hour and per app. Pure, no Android. */
@@ -53,30 +61,63 @@ object Tally {
             val end = until.coerceIn(from, to)
             if (screenOn && end > last) {
                 val inFront = open.values.lastOrNull()
+                var at = last
                 forEachHour(last, end, zone) { d, h, ms ->
                     val s = day(d)
                     s.total += ms
                     s.hours[h] += ms
+                    if (s.first == 0L) s.first = at
                     if (inFront != null) s.apps.merge(inFront, ms, Long::plus)
+                    at += ms
                 }
             }
             last = maxOf(last, end)
         }
 
+        // The last app that was in front. Android often reports the old screen stopped before the
+        // new one started, so moving inside an app must not count as opening it again.
+        var lastFront: String? = open.values.lastOrNull()
+
+        // The session in progress, if the screen is on.
+        var sessionStart: Long? = if (screenOn) from else null
+        fun endSession(at: Long) {
+            val start = sessionStart ?: return
+            sessionStart = null
+            val len = at.coerceIn(from, to) - start
+            if (len <= 0) return
+            val s = day(dateOf(start, zone))
+            s.sessions++
+            s.longest = maxOf(s.longest, len)
+        }
+
         for (e in sorted) {
             flush(e.time)
+            val inWindow = e.time in from until to
             when (e.kind) {
-                Kind.SCREEN_ON -> screenOn = true
+                Kind.SCREEN_ON -> if (!screenOn) {
+                    screenOn = true
+                    sessionStart = e.time.coerceIn(from, to)
+                }
                 Kind.SCREEN_OFF -> {
+                    if (screenOn) endSession(e.time)
                     screenOn = false
                     open.clear() // Android stops every screen when it goes off; never keep a stale one.
+                    lastFront = null
                 }
-                Kind.UNLOCK -> if (e.time in from until to) day(dateOf(e.time, zone)).unlocks++
-                Kind.APP_START -> e.pkg?.let { open.remove(e.key); open[e.key] = it }
+                Kind.UNLOCK -> if (inWindow) day(dateOf(e.time, zone)).unlocks++
+                Kind.APP_START -> e.pkg?.let { pkg ->
+                    if (screenOn && inWindow && lastFront != pkg) {
+                        day(dateOf(e.time, zone)).opens.merge(pkg, 1, Int::plus)
+                    }
+                    lastFront = pkg
+                    open.remove(e.key)
+                    open[e.key] = pkg
+                }
                 Kind.APP_STOP -> open.remove(e.key)
             }
         }
         flush(to)
+        if (screenOn) endSession(to)
         return days
     }
 

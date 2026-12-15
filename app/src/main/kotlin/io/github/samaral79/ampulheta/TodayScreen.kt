@@ -63,6 +63,19 @@ fun Context.buildToday(page: LinearLayout, store: Store, apps: Apps) {
         })
     })
 
+    // Sessions: when the day started, how often and how long the screen was on.
+    page.addView(card().apply {
+        addView(cardTitle(getString(R.string.sessions_title)))
+        val time = DateTimeFormatter.ofPattern("HH:mm")
+        addView(statGrid(listOf(
+            (if (day.first > 0) java.time.Instant.ofEpochMilli(day.first).atZone(java.time.ZoneId.systemDefault()).format(time) else "—") to
+                getString(R.string.first_use),
+            (if (day.sessions > 0) day.sessions.toString() else "—") to getString(R.string.sessions),
+            (if (day.longest > 0) duration(day.longest) else "—") to getString(R.string.longest_session),
+            (if (day.sessions > 0) duration(day.total / day.sessions) else "—") to getString(R.string.per_session),
+        )))
+    })
+
     // By hour.
     page.addView(card().apply {
         addView(cardTitle(getString(R.string.by_hour)))
@@ -82,11 +95,11 @@ fun Context.buildToday(page: LinearLayout, store: Store, apps: Apps) {
         })
     })
 
-    page.addView(appsCard(apps, top, getString(R.string.apps_today)))
+    page.addView(appsCard(apps, top, getString(R.string.apps_today), day.opens))
 }
 
 /** The list of apps, the first five in the ring's colours. */
-fun Context.appsCard(apps: Apps, top: List<Pair<String, Long>>, title: String): LinearLayout = card().apply {
+fun Context.appsCard(apps: Apps, top: List<Pair<String, Long>>, title: String, opens: Map<String, Int> = emptyMap()): LinearLayout = card().apply {
     addView(cardTitle(title))
     if (top.isEmpty()) {
         addView(label(14f, Palette.FAINT).apply { text = getString(R.string.no_data) })
@@ -94,6 +107,6 @@ fun Context.appsCard(apps: Apps, top: List<Pair<String, Long>>, title: String): 
     }
     val max = top.first().second
     top.take(15).forEachIndexed { i, (pkg, ms) ->
-        addView(appRow(apps, pkg, ms, max, Palette.APPS.getOrElse(i) { Palette.BAR }))
+        addView(appRow(apps, pkg, ms, max, Palette.APPS.getOrElse(i) { Palette.BAR }, opens[pkg] ?: 0))
     }
 }

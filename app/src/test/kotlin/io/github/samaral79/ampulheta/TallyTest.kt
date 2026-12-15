@@ -152,4 +152,79 @@ class TallyTest {
         assertEquals(0, r.getValue(d(10)).unlocks)
         assertEquals(setOf(d(10)), r.keys)
     }
+
+    @Test
+    fun sessionsAndLongest() {
+        val events = listOf(
+            Ev(t(10, 9, 0), SCREEN_ON), Ev(t(10, 9, 10), SCREEN_OFF),
+            Ev(t(10, 10, 0), SCREEN_ON), Ev(t(10, 10, 0), SCREEN_ON), Ev(t(10, 10, 30), SCREEN_OFF),
+        )
+        val day = Tally.run(events, t(10, 0), t(11, 0), zone).getValue(d(10))
+        assertEquals(2, day.sessions)
+        assertEquals(30 * min, day.longest)
+    }
+
+    @Test
+    fun sessionAcrossMidnightCountsForTheDayItBegan() {
+        val events = listOf(Ev(t(10, 23, 30), SCREEN_ON), Ev(t(11, 0, 45), SCREEN_OFF))
+        val r = Tally.run(events, t(10, 0), t(12, 0), zone)
+        assertEquals(1, r.getValue(d(10)).sessions)
+        assertEquals(75 * min, r.getValue(d(10)).longest)
+        assertEquals(0, r.getValue(d(11)).sessions)
+    }
+
+    @Test
+    fun sessionStillOnCountsUntilNow() {
+        val day = Tally.run(listOf(Ev(t(10, 22, 0), SCREEN_ON)), t(10, 0), t(10, 22, 20), zone).getValue(d(10))
+        assertEquals(1, day.sessions)
+        assertEquals(20 * min, day.longest)
+    }
+
+    @Test
+    fun firstUseIsTheEarliestScreenTimeOfEachDay() {
+        val events = listOf(
+            Ev(t(10, 7, 42), SCREEN_ON), Ev(t(10, 8, 0), SCREEN_OFF),
+            Ev(t(10, 23, 50), SCREEN_ON), Ev(t(11, 0, 10), SCREEN_OFF),
+        )
+        val r = Tally.run(events, t(10, 0), t(12, 0), zone)
+        assertEquals(t(10, 7, 42), r.getValue(d(10)).first)
+        assertEquals(t(11, 0, 0), r.getValue(d(11)).first)
+    }
+
+    @Test
+    fun opensCountEachTimeAnAppComesToTheFront() {
+        val events = listOf(
+            Ev(t(10, 9, 0), SCREEN_ON),
+            Ev(t(10, 9, 0), APP_START, "a", "Main"),
+            Ev(t(10, 9, 5), APP_START, "a", "Detail"), // same app, another screen
+            Ev(t(10, 9, 10), APP_START, "b"),
+            Ev(t(10, 9, 20), SCREEN_OFF),
+            Ev(t(10, 9, 30), SCREEN_ON),
+            Ev(t(10, 9, 30), APP_START, "b"), // back after unlocking
+            Ev(t(10, 9, 40), APP_START, "a", "Main"),
+        )
+        val day = Tally.run(events, t(10, 0), t(11, 0), zone).getValue(d(10))
+        assertEquals(2, day.opens["a"])
+        assertEquals(2, day.opens["b"])
+    }
+
+    @Test
+    fun movingInsideAnAppIsNotAnotherOpen() {
+        // Android reports the old screen stopped before the new one starts.
+        val events = listOf(
+            Ev(t(10, 9, 0), SCREEN_ON),
+            Ev(t(10, 9, 0), APP_START, "w", "Main"),
+            Ev(t(10, 9, 1), APP_STOP, "w", "Main"),
+            Ev(t(10, 9, 1), APP_START, "w", "Home"),
+            Ev(t(10, 9, 2), APP_STOP, "w", "Home"),
+            Ev(t(10, 9, 2), APP_START, "w", "Chat"),
+            Ev(t(10, 9, 5), APP_STOP, "w", "Chat"),
+            Ev(t(10, 9, 5), APP_START, "launcher"),
+            Ev(t(10, 9, 6), APP_STOP, "launcher"),
+            Ev(t(10, 9, 6), APP_START, "w", "Main"),
+        )
+        val day = Tally.run(events, t(10, 0), t(11, 0), zone).getValue(d(10))
+        assertEquals(2, day.opens["w"])
+        assertEquals(1, day.opens["launcher"])
+    }
 }

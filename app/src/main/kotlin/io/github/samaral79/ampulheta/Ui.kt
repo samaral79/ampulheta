@@ -115,6 +115,19 @@ fun Context.stat(value: String, caption: String): LinearLayout = LinearLayout(th
     })
 }
 
+/** Stats two to a row, with space between the rows. */
+fun Context.statGrid(stats: List<Pair<String, String>>): LinearLayout = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    stats.chunked(2).forEachIndexed { i, pair ->
+        addView(row().apply {
+            gravity = Gravity.TOP
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = px(20) }
+            pair.forEach { (value, caption) -> addView(stat(value, caption)) }
+            if (pair.size == 1) addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
+        })
+    }
+}
+
 fun Context.row(): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL
     gravity = Gravity.CENTER_VERTICAL
@@ -147,7 +160,7 @@ class Apps(private val context: Context) {
 }
 
 /** One line of the app list: icon, name, time, and a bar as long as its share of the first one. */
-fun Context.appRow(apps: Apps, pkg: String, ms: Long, max: Long, color: Int): LinearLayout = LinearLayout(this).apply {
+fun Context.appRow(apps: Apps, pkg: String, ms: Long, max: Long, color: Int, opens: Int = 0): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL
     gravity = Gravity.CENTER_VERTICAL
     setPadding(0, px(8), 0, px(8))
@@ -164,6 +177,10 @@ fun Context.appRow(apps: Apps, pkg: String, ms: Long, max: Long, color: Int): Li
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+            })
+            if (opens > 0) addView(label(13f, Palette.FAINT).apply {
+                text = getString(R.string.opens_times, opens)
+                setPadding(0, 0, px(12), 0)
             })
             addView(label(14f, Palette.DIM).apply { text = duration(ms) })
         })

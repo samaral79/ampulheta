@@ -106,17 +106,55 @@ class HistoryScreen(private val context: Context, private val store: Store, priv
                     setPadding(0, px(12), 0, 0)
                 })
             }
-            if (scale != Scale.YEAR || !summary.estimated) {
-                val unlocks = store.unlocks(period.start, period.end)
-                if (unlocks > 0) addView(label(13f, Palette.DIM).apply {
-                    text = getString(R.string.unlocks_total, unlocks)
-                    setPadding(0, px(12), 0, 0)
-                })
-            }
+        })
+
+        // Through the day: the average hour by hour, from the finished days with real data.
+        val hourly = Stats.hourly(store.hours(period.start, period.end), today)
+        if (hourly.any { it > 0 }) page.addView(card().apply {
+            addView(cardTitle(getString(R.string.through_the_day)))
+            val peak = hourly.indices.maxBy { hourly[it] }
+            addView(BarChartView(context).apply {
+                set(
+                    (0 until 24).map { h ->
+                        BarChartView.Item(hourly[h], if (h % 6 == 0) "${h}h" else null, tip = "${h}h · ${duration(hourly[h])}")
+                    },
+                    highlight = peak,
+                )
+            })
+        })
+
+        // In numbers, from finished days only.
+        val days = store.totals(period.start, period.end)
+        val extremes = Stats.extremes(days, today)
+        if (extremes != null) page.addView(card().apply {
+            addView(cardTitle(getString(R.string.in_numbers)))
+            val dayName = DateTimeFormatter.ofPattern(getString(R.string.date_short))
+            fun name(d: LocalDate) = d.format(dayName).replace(".", "")
+            val (busiest, quietest) = extremes
+            val (weekday, weekend) = Stats.weekdayWeekend(days, today)
+            val counted = days.count { it.key.isBefore(today) && it.value > 0 }
+            val unlocks = store.unlocks(period.start, minOf(today, period.end))
+            addView(statGrid(listOf(
+                duration(busiest.value) to getString(R.string.busiest_day, name(busiest.key)),
+                // With a single finished day, it would be both the busiest and the quietest.
+                if (quietest.key == busiest.key) "—" to getString(R.string.quietest)
+                else duration(quietest.value) to getString(R.string.quietest_day, name(quietest.key)),
+                (weekday?.let { duration(it) } ?: "—") to getString(R.string.weekdays),
+                (weekend?.let { duration(it) } ?: "—") to getString(R.string.weekends),
+                (if (counted > 0 && unlocks > 0) (unlocks / counted).toString() else "—") to getString(R.string.unlocks_per_day),
+                store.longest(period.start, period.end).let { if (it > 0) duration(it) else "—" } to getString(R.string.longest_session),
+            )))
         })
 
         val estimatedMonths = summary.bars.filter { it.estimated }.map { YearMonth.from(it.start) }
-        page.addView(appsCard(apps, apps.top(store.apps(period.start, period.end, estimatedMonths)), getString(R.string.apps_period)))
+        page.addView(
+            appsCard(
+                apps,
+                apps.top(store.apps(period.start, period.end, estimatedMonths)),
+                getString(R.string.apps_period),
+                if (estimatedMonths.isEmpty()) store.opens(period.start, period.end) else emptyMap(),
+            ),
+        )
     }
 
     private fun Context.arrow(text: String, enabled: Boolean, onClick: () -> Unit): TextView =
