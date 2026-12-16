@@ -19,6 +19,7 @@ class MainActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var page: LinearLayout
     private lateinit var nav: LinearLayout
+    private lateinit var statusBar: View
     private lateinit var history: HistoryScreen
     private lateinit var apps: Apps
     private val worker = Executors.newSingleThreadExecutor()
@@ -45,9 +46,12 @@ class MainActivity : Activity() {
                 arrayOf(android.graphics.drawable.ColorDrawable(Palette.LINE), android.graphics.drawable.ColorDrawable(Palette.DEEP)),
             ).apply { setLayerInset(1, 0, px(1), 0, 0) }
         }
+        // Covers the status bar so the page doesn't scroll under the clock and icons.
+        statusBar = View(this).apply { setBackgroundColor(Palette.BG) }
         val root = FrameLayout(this).apply {
             setBackgroundColor(Palette.BG)
             addView(scroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(statusBar, FrameLayout.LayoutParams(MATCH_PARENT, 0, Gravity.TOP))
             addView(nav, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
             setOnApplyWindowInsetsListener { _, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -80,6 +84,7 @@ class MainActivity : Activity() {
     private fun layout() {
         scroll.setPadding(px(16), insetTop + px(24), px(16), insetBottom + px(56 + 24))
         nav.setPadding(0, 0, 0, insetBottom)
+        statusBar.layoutParams = statusBar.layoutParams.apply { height = insetTop }
     }
 
     private fun render(keepScroll: Boolean = false) {
